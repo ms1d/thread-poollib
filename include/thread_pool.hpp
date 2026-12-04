@@ -280,8 +280,9 @@ public:
 
 		uint32_t start_index = wyrand();
 		for (uint32_t i = start_index; i < start_index + max_steals; i++) {
-			if (deques + i == curr_thread.deque_ptr) continue;
-			if ((task = deques[i % worker_buffer_len].steal()) != nullptr) return execute(task);
+			auto index = i % worker_buffer_len;
+			if (deques + index == curr_thread.deque_ptr) continue;
+			if ((task = deques[index].steal()) != nullptr) return execute(task);
 		}
 
 		if ((task = induction_buffer.claim()) != nullptr) {
@@ -365,13 +366,12 @@ private:
 
 			if (static_cast<int32_t>(bottom_local - top_local) <= 0) return nullptr;
 
-			auto task = task_buffer[top_local % task_buffer_len];
-
+			auto index = top_local % task_buffer_len;
 			if (!top.compare_exchange_strong(top_local, top_local + 1, std::memory_order_relaxed, std::memory_order_relaxed)) {
 				return nullptr;
 			}
 
-			return task;
+			return task_buffer[index];
 		}
 
 		uint32_t size() {
